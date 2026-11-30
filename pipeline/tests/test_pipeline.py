@@ -65,3 +65,29 @@ def test_build_refuses_missing_data():
     sc.raw["id"] = "test_empty"
     with pytest.raises(build.MissingData):
         build.build(sc)
+
+
+def test_hls_reads_one_pixel_per_plot(tmp_path):
+    """GeoTIFF giả ở UTM 48N, giá trị = chỉ số pixel → 24 thửa phải là 24 pixel liền nhau, đúng thứ tự."""
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    from rasterio.warp import transform as warp
+
+    from farmnav.sources.hls import _read_block
+
+    sc = config.load("mekong_2020")
+    lat, lon = sc.farm["lat"], sc.farm["lon"]
+    (x,), (y,) = warp("EPSG:4326", "EPSG:32648", [lon], [lat])
+    # Tâm trang trại rơi đúng mép pixel — trường hợp khó nhất
+    x0, y0 = x - 20 * 30, y + 20 * 30
+    data = np.arange(40 * 40, dtype="int16").reshape(40, 40)
+    path = tmp_path / "band.tif"
+    with rasterio.open(path, "w", driver="GTiff", width=40, height=40, count=1, dtype="int16", crs="EPSG:32648", transform=from_origin(x0, y0, 30, 30)) as dst:
+        dst.write(data, 1)
+    rows, cols = int(sc.farm["rows"]), int(sc.farm["cols"])
+    vals = _read_block(path, lat, lon, rows, cols).astype(int)
+    assert len(set(vals.tolist())) == rows * cols
+    grid = vals.reshape(rows, cols)
+    assert (np.diff(grid, axis=1) == 1).all()   # sang đông 1 thửa = sang phải 1 pixel
+    assert (np.diff(grid, axis=0) == 40).all()  # xuống nam 1 thửa = xuống 1 hàng pixel

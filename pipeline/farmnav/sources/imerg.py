@@ -24,15 +24,16 @@ def fetch(sc: Scenario) -> int:
     lat, lon = sc.farm["lat"], sc.farm["lon"]
     granules = earthdata.search(cfg["short_name"], sc.start, sc.end, sc.bbox(), version=cfg.get("version"))
     fs = earthdata.https_fs()
-    docs, n_new = [], 0
-    for g in granules:
+    docs: list[dict] = []
+    failed: list[str] = []
+    last_exc: BaseException | None = None
+
+    def one(g) -> dict | None:
         gid = earthdata.granule_id(g)
-        if store.granule_done(sc.id, "IMERG", gid):
-            continue
         m = re.search(r"3IMERG\.(\d{8})", gid)
         if not m:
             log.warning("IMERG: không đọc được ngày từ %s", gid)
-            continue
+            return None
         d = date(int(m[1][:4]), int(m[1][4:6]), int(m[1][6:]))
         url = next(u for u in earthdata.links(g) if u.endswith((".nc4", ".HDF5", ".h5")))
         with fs.open(url, "rb") as fh, h5py.File(fh, "r") as f:
@@ -46,8 +47,25 @@ def fetch(sc: Scenario) -> int:
         value = None if v <= FILL + 1 else v
         doc = store.obs(sc.id, "IMERG", "precipitation", d, value, unit="mm/day", granule=gid, qc={"cell": [float(lats[ilat]), float(lons[ilon])]})
         store.upsert_observations([doc])
-        docs.append(doc)
         store.mark_granule(sc.id, "IMERG", gid, date=d.isoformat(), url=url)
-        n_new += 1
+        return doc
+
+    for g in granules:
+        gid = earthdata.granule_id(g)
+        if store.granule_done(sc.id, "IMERG", gid):
+            continue
+        try:
+            doc = earthdata.retry(one, g, what=f"IMERG {gid}")
+            if doc:
+                docs.append(doc)
+        except Exception as exc:
+            if isinstance(exc, earthdata.AuthError) or "403" in str(exc) or "401" in str(exc):
+                raise  # chưa đăng nhập / thiếu quyền: báo ngay, thử từng ngày cũng vô ích
+            failed.append(gid)
+            last_exc = exc
+            log.warning("IMERG: bỏ qua %s (%s)", gid, earthdata.describe(exc))
+    n_new = len(docs)
     log.info("IMERG: %d ngày mới", n_new)
+    if failed:
+        raise earthdata.PartialFailure("IMERG", failed, last_exc)  # type: ignore[arg-type]
     return len(docs)

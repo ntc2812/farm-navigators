@@ -1,14 +1,17 @@
 """HLS v2.0 (Landsat 8/9 + Sentinel-2) — NDVI 30 m cho từng thửa.
 
-Mỗi thửa ≈ 1 pixel. Đọc qua HTTP range request (rasterio + fsspec) chỉ một cửa sổ nhỏ
-quanh trang trại cho băng đỏ, cận hồng ngoại và Fmask; không tải cả cảnh.
+Mỗi thửa ≈ 1 pixel. Với mỗi cảnh chỉ tải 3 file COG cần dùng (băng đỏ, cận hồng ngoại,
+Fmask; tổng khoảng vài chục MB) về pipeline/cache/HLS, đọc các pixel của trang trại rồi xoá.
+(Đọc từng phần qua HTTP bằng rasterio + fsspec hay bị quá thời gian chờ nên không dùng.)
 """
 
 from __future__ import annotations
 
 import logging
 import re
+import shutil
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import rasterio
@@ -16,7 +19,7 @@ from rasterio.warp import transform as warp_transform
 from rasterio.windows import Window
 
 from farmnav import earthdata, store
-from farmnav.config import Scenario
+from farmnav.config import CACHE_DIR, Scenario
 
 log = logging.getLogger(__name__)
 
@@ -34,25 +37,29 @@ def _scene_date(gid: str):
     return datetime.strptime(m[1], "%Y%j").date()
 
 
-def _read_points(url: str, fs, lons: list[float], lats: list[float]) -> np.ndarray:
-    with rasterio.open(url, opener=fs.open) as ds:
-        xs, ys = warp_transform("EPSG:4326", ds.crs, lons, lats)
-        rc = [ds.index(x, y) for x, y in zip(xs, ys)]
-        rows = [r for r, _ in rc]
-        cols = [c for _, c in rc]
-        r0, c0 = max(min(rows), 0), max(min(cols), 0)
-        win = Window(c0, r0, max(cols) - c0 + 1, max(rows) - r0 + 1)
-        arr = ds.read(1, window=win, boundless=True, fill_value=FILL)
-        return np.array([arr[r - r0, c - c0] for r, c in rc])
+def _read_block(path: Path, lat: float, lon: float, rows: int, cols: int) -> np.ndarray:
+    """Đọc khối rows×cols pixel quanh tâm trang trại, theo lưới của chính ảnh.
+
+    Thửa (r, c) = pixel (r0 + r, c0 + c), hàng 0 ở phía bắc, cột 0 ở phía tây — cùng thứ tự với
+    Scenario.plots(). Nhờ vậy mỗi thửa luôn là đúng một pixel 30 m, không có hai thửa trùng pixel.
+    (Ảnh Landsat và Sentinel-2 trong HLS cùng lưới MGRS nên thửa khớp nhau giữa các cảnh.)
+    """
+    with rasterio.open(path) as ds:
+        (x,), (y,) = warp_transform("EPSG:4326", ds.crs, [lon], [lat])
+        rc, cc = ds.index(x, y)
+        r0, c0 = rc - (rows - 1) // 2, cc - (cols - 1) // 2
+        arr = ds.read(1, window=Window(c0, r0, cols, rows), boundless=True, fill_value=FILL)
+        return arr.reshape(-1)
 
 
 def fetch(sc: Scenario) -> int:
     cfg = sc.sources["hls"]
     plots = sc.plots()
-    lons = [p.lon for p in plots]
-    lats = [p.lat for p in plots]
-    fs = earthdata.https_fs()
+    lat, lon = sc.farm["lat"], sc.farm["lon"]
+    rows, cols = int(sc.farm["rows"]), int(sc.farm["cols"])
     docs: list[dict] = []
+    failed: list[str] = []
+    last_exc: BaseException | None = None
     for short in cfg["short_names"]:
         granules = earthdata.search(short, sc.start, sc.end, sc.bbox(), version=cfg.get("version"), cloud_cover=(0, cfg.get("max_cloud_pct", 100)))
         for g in granules:
@@ -65,13 +72,23 @@ def fetch(sc: Scenario) -> int:
             if not (red_u and nir_u and fm_u):
                 log.warning("HLS: thiếu băng trong %s", gid)
                 continue
+            tmp = CACHE_DIR / "HLS" / gid
+            tmp.mkdir(parents=True, exist_ok=True)
             try:
-                red = _read_points(red_u, fs, lons, lats).astype(float)
-                nir = _read_points(nir_u, fs, lons, lats).astype(float)
-                fmask = _read_points(fm_u, fs, lons, lats).astype(int)
-            except Exception as exc:  # cảnh không phủ trang trại, lỗi mạng…
-                log.warning("HLS: bỏ qua %s (%s)", gid, exc)
+                earthdata.retry(earthdata.download, [red_u, nir_u, fm_u], str(tmp), what=f"HLS tải {gid}")
+                local = {u: tmp / u.rsplit("/", 1)[-1] for u in (red_u, nir_u, fm_u)}
+                red = _read_block(local[red_u], lat, lon, rows, cols).astype(float)
+                nir = _read_block(local[nir_u], lat, lon, rows, cols).astype(float)
+                fmask = _read_block(local[fm_u], lat, lon, rows, cols).astype(int)
+            except Exception as exc:  # lỗi mạng, file hỏng…
+                if isinstance(exc, earthdata.AuthError) or "403" in str(exc) or "401" in str(exc):
+                    raise  # chưa đăng nhập / thiếu quyền: báo ngay
+                failed.append(gid)
+                last_exc = exc
+                log.warning("HLS: bỏ qua %s (%s)", gid, earthdata.describe(exc))
                 continue
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)  # đọc xong thì xoá, không giữ cả cảnh
             d = _scene_date(gid)
             n_clear = 0
             batch: list[dict] = []
@@ -86,4 +103,6 @@ def fetch(sc: Scenario) -> int:
             docs.extend(batch)
             store.mark_granule(sc.id, "HLS", gid, date=d.isoformat(), sensor=short, clear_plots=n_clear)
             log.info("HLS %s %s: %d/%d thửa không mây", short, d, n_clear, len(plots))
+    if failed:
+        raise earthdata.PartialFailure("HLS", failed, last_exc)  # type: ignore[arg-type]
     return len(docs)

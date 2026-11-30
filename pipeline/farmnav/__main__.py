@@ -51,7 +51,9 @@ def cmd_fetch(sc: config.Scenario, sources: list[str]) -> list[str]:
             logging.info("✓ %s: %d bản ghi mới", name, n)
         except Exception as exc:
             failed.append(name)
-            logging.error("✗ %s: %s", name, _explain(exc))
+            from farmnav.earthdata import describe
+
+            logging.error("✗ %s: %s", name, _explain(exc) if str(exc).strip() else describe(exc))
     return failed
 
 

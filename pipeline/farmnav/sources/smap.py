@@ -27,32 +27,50 @@ def fetch(sc: Scenario) -> int:
     granules = [g for g in earthdata.search(cfg["short_name"], sc.start, sc.end, sc.bbox(), version=cfg.get("version")) if tod in earthdata.granule_id(g)]
     granules = _latest_version_per_time(granules)
     fs = earthdata.https_fs()
-    cell: tuple[int, int] | None = None
-    docs = []
-    for g in granules:
+    docs: list[dict] = []
+    failed: list[str] = []
+    last_exc: BaseException | None = None
+    state = {"cell": None}
+
+    def one(g) -> list[dict]:
         gid = earthdata.granule_id(g)
-        if store.granule_done(sc.id, "SMAP", gid):
-            continue
         m = re.search(r"_(\d{8})T\d{6}_", gid)
         if not m:
-            continue
+            return []
         d = date(int(m[1][:4]), int(m[1][4:6]), int(m[1][6:]))
         url = next(u for u in earthdata.links(g) if u.endswith(".h5"))
+        batch = []
         with fs.open(url, "rb") as fh, h5py.File(fh, "r") as f:
-            if cell is None:
+            if state["cell"] is None:
                 lats = f["cell_lat"][:, 0]
                 lons = f["cell_lon"][0, :]
-                cell = (int(np.abs(lats - lat).argmin()), int(np.abs(lons - lon).argmin()))
-                log.info("SMAP: ô EASE2 (%d, %d) ≈ %.3f, %.3f", cell[0], cell[1], lats[cell[0]], lons[cell[1]])
-            r, c = cell
-            batch = []
+                state["cell"] = (int(np.abs(lats - lat).argmin()), int(np.abs(lons - lon).argmin()))
+                log.info("SMAP: ô EASE2 (%d, %d) ≈ %.3f, %.3f", *state["cell"], lats[state["cell"][0]], lons[state["cell"][1]])
+            r, c = state["cell"]
             for var in ("sm_rootzone", "sm_surface"):
                 v = float(f[f"Geophysical_Data/{var}"][r, c])
                 batch.append(store.obs(sc.id, "SMAP", var, d, None if v <= FILL + 1 else v, unit="m3/m3", granule=gid, qc={"cell": [r, c]}))
         store.upsert_observations(batch)
-        docs.extend(batch)
         store.mark_granule(sc.id, "SMAP", gid, date=d.isoformat(), url=url)
+        return batch
+
+    todo = [g for g in granules if not store.granule_done(sc.id, "SMAP", earthdata.granule_id(g))]
+    log.info("SMAP: còn %d/%d ngày chưa đọc", len(todo), len(granules))
+    for k, g in enumerate(todo, 1):
+        gid = earthdata.granule_id(g)
+        try:
+            docs.extend(earthdata.retry(one, g, what=f"SMAP {gid}"))
+        except Exception as exc:
+            if isinstance(exc, earthdata.AuthError) or "403" in str(exc) or "401" in str(exc):
+                raise  # chưa đăng nhập / thiếu quyền: báo ngay
+            failed.append(gid)
+            last_exc = exc
+            log.warning("SMAP: bỏ qua %s (%s)", gid, earthdata.describe(exc))
+        if k % 10 == 0:
+            log.info("SMAP: %d/%d", k, len(todo))
     log.info("SMAP: %d bản ghi mới", len(docs))
+    if failed:
+        raise earthdata.PartialFailure("SMAP", failed, last_exc)  # type: ignore[arg-type]
     return len(docs)
 
 

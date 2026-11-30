@@ -8,6 +8,7 @@ ghi thông tin đăng nhập ra file hay log.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import date
 from functools import lru_cache
 from typing import Any
@@ -15,6 +16,10 @@ from typing import Any
 import earthaccess
 
 log = logging.getLogger(__name__)
+
+
+class AuthError(RuntimeError):
+    """Chưa đăng nhập hoặc thiếu quyền — thử lại cũng vô ích, phải dừng và báo người dùng."""
 
 
 @lru_cache(maxsize=1)
@@ -27,7 +32,7 @@ def login() -> Any:
                 return auth
         except Exception as exc:  # earthaccess ném lỗi khi thiếu thông tin
             log.debug("Earthdata %s: %s", strategy, exc)
-    raise RuntimeError(
+    raise AuthError(
         "Chưa đăng nhập được Earthdata. Đặt EARTHDATA_TOKEN (hoặc EARTHDATA_USERNAME/EARTHDATA_PASSWORD) "
         "hoặc tạo ~/.netrc cho urs.earthdata.nasa.gov — xem pipeline/README.md."
     )
@@ -61,6 +66,33 @@ def https_fs() -> Any:
     return earthaccess.get_fsspec_https_session()
 
 
-def download(granules: list[Any], dest: str) -> list[str]:
+def download(items: list[Any], dest: str) -> list[str]:
+    """Tải granule hoặc danh sách URL về dest. Truyền URL để chỉ tải đúng file cần (bỏ ảnh xem trước, metadata)."""
     login()
-    return earthaccess.download(granules, local_path=dest, show_progress=False)
+    return earthaccess.download(items, local_path=dest, show_progress=False)
+
+
+def describe(exc: BaseException) -> str:
+    """Thông báo lỗi luôn có tên loại lỗi (vài lỗi mạng có thông điệp rỗng)."""
+    msg = str(exc).strip()
+    return f"{type(exc).__name__}: {msg}" if msg else type(exc).__name__
+
+
+def retry(fn: Any, *args: Any, attempts: int = 3, delay: float = 5.0, what: str = "") -> Any:
+    """Gọi fn, lỗi thì thử lại sau delay, 2·delay… giây. Hết lượt thì ném lỗi cuối cùng."""
+    for k in range(1, attempts + 1):
+        try:
+            return fn(*args)
+        except Exception as exc:
+            if k == attempts or isinstance(exc, AuthError) or "403" in str(exc) or "401" in str(exc):
+                raise
+            log.warning("%s: lỗi lần %d/%d (%s), thử lại sau %.0fs", what or getattr(fn, "__name__", "tác vụ"), k, attempts, describe(exc), delay * k)
+            time.sleep(delay * k)
+
+
+class PartialFailure(RuntimeError):
+    """Một số granule lỗi; phần còn lại đã lưu. Chạy lại sẽ chỉ làm phần lỗi."""
+
+    def __init__(self, source: str, failed: list[str], last: BaseException):
+        super().__init__(f"{len(failed)} granule lỗi (ví dụ {failed[0]}: {describe(last)}). Chạy lại để thử tiếp phần còn thiếu.")
+        self.failed = failed

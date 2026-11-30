@@ -64,21 +64,47 @@ def _fetch_product(sc: Scenario, key: str, n_pixels: int, reader) -> int:
         return 0
     dest = CACHE_DIR / cfg["short_name"]
     dest.mkdir(parents=True, exist_ok=True)
-    files = {Path(p).name: Path(p) for p in earthdata.download(todo, str(dest))}
     docs = []
+    failed: list[str] = []
+    last_exc: BaseException | None = None
     for g in todo:
         gid = earthdata.granule_id(g)
-        path = next((p for name, p in files.items() if name.startswith(gid) or gid.startswith(name.rsplit(".hdf", 1)[0])), None)
-        if path is None:
-            log.warning("%s: không thấy file tải về cho %s", key, gid)
+        # Chỉ lấy file dữ liệu .hdf (granule còn kèm ảnh xem trước .jpg và metadata .cmr.xml)
+        url = next((u for u in earthdata.links(g) if u.endswith(".hdf")), None)
+        if url is None:
+            log.warning("%s: %s không có file .hdf", key, gid)
             continue
-        d = _composite_date(gid)
-        batch = reader(sc, path, d, row, col, gid)
+        path = dest / url.rsplit("/", 1)[-1]
+        try:
+            if not _is_hdf4(path):
+                earthdata.retry(earthdata.download, [url], str(dest), what=f"{key} tải {path.name}")
+            if not _is_hdf4(path):
+                raise RuntimeError(f"file tải về không phải HDF4: {path.name}")
+            d = _composite_date(gid)
+            batch = reader(sc, path, d, row, col, gid)
+        except Exception as exc:
+            if isinstance(exc, earthdata.AuthError) or "403" in str(exc) or "401" in str(exc):
+                raise  # chưa đăng nhập / thiếu quyền: báo ngay
+            failed.append(gid)
+            last_exc = exc
+            log.warning("%s: bỏ qua %s (%s)", key, gid, earthdata.describe(exc))
+            continue
         store.upsert_observations(batch)
         docs.extend(batch)
         store.mark_granule(sc.id, cfg["short_name"], gid, date=d.isoformat(), tile=tile, pixel=[row, col])
     log.info("%s: %d bản ghi mới (ô %s, pixel %d,%d)", cfg["short_name"], len(docs), tile, row, col)
+    if failed:
+        raise earthdata.PartialFailure(cfg["short_name"], failed, last_exc)  # type: ignore[arg-type]
     return len(docs)
+
+
+def _is_hdf4(path: Path) -> bool:
+    """File HDF4 bắt đầu bằng 4 byte 0e 03 13 01."""
+    try:
+        with open(path, "rb") as fh:
+            return fh.read(4) == b"\x0e\x03\x13\x01"
+    except OSError:
+        return False
 
 
 def _read_ndvi(sc: Scenario, path: Path, d: date, row: int, col: int, gid: str) -> list[dict]:
@@ -105,4 +131,12 @@ def fetch_lst(sc: Scenario) -> int:
 
 
 def fetch(sc: Scenario) -> int:
-    return fetch_ndvi(sc) + fetch_lst(sc)
+    n, errors = 0, []
+    for f in (fetch_ndvi, fetch_lst):  # NDVI lỗi vẫn chạy LST và ngược lại
+        try:
+            n += f(sc)
+        except Exception as exc:
+            errors.append(exc)
+    if errors:
+        raise errors[0]
+    return n
