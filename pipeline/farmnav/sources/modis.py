@@ -46,7 +46,8 @@ def _read(path: Path, sds: str, row: int, col: int) -> int:
 
     f = SD(str(path), SDC.READ)
     try:
-        return int(f.select(sds)[row, col])
+        # Đọc theo vùng 1×1: pyhdf trả sai khi lấy một phần tử đơn lẻ của dữ liệu uint16 (LST)
+        return int(f.select(sds)[row : row + 1, col : col + 1][0, 0])
     finally:
         f.end()
 

@@ -46,7 +46,7 @@ def test_build_full_pack_from_synthetic_observations():
             docs.append(store.obs(sc.id, "MODIS", "lst_day", d, 33.0))
         if k % 5 == 0:
             for p in sc.plots():
-                ndvi = 0.3 + 0.03 * (k // 7) - (0.15 if p.col >= 4 else 0)
+                ndvi = 0.3 + 0.03 * (k // 7) - (0.15 if p.col >= 4 else 0)  # đỉnh ≈ 0,75
                 docs.append(store.obs(sc.id, "HLS", "ndvi_L30", d, ndvi, plot=p.index))
     store.upsert_observations(docs)
 
@@ -91,3 +91,24 @@ def test_hls_reads_one_pixel_per_plot(tmp_path):
     grid = vals.reshape(rows, cols)
     assert (np.diff(grid, axis=1) == 1).all()   # sang đông 1 thửa = sang phải 1 pixel
     assert (np.diff(grid, axis=0) == 40).all()  # xuống nam 1 thửa = xuống 1 hàng pixel
+
+
+def test_build_rejects_absurd_values():
+    """Dữ liệu đủ nhưng vô lý (LST −273 °C, NDVI phẳng 0,3) → không được xuất cho game."""
+    sc = config.load("mekong_2020")
+    sc.raw["id"] = "test_absurd"
+    docs = []
+    for k in range(sc.n_weeks * 7):
+        d = sc.start + timedelta(days=k)
+        for var, val in (("ET0", 5.0), ("T2M", 27.0), ("RH2M", 75.0)):
+            docs.append(store.obs(sc.id, "POWER", var, d, val))
+        docs.append(store.obs(sc.id, "IMERG", "precipitation", d, 1.0))
+        if k % 8 == 0:
+            docs.append(store.obs(sc.id, "MODIS", "lst_day", d, -273.1))
+        if k % 5 == 0:
+            for p in sc.plots():
+                docs.append(store.obs(sc.id, "HLS", "ndvi_L30", d, 0.3, plot=p.index))
+    store.upsert_observations(docs)
+    with pytest.raises(build.SanityError) as err:
+        build.build(sc)
+    assert "lst" in str(err.value) and "không phải ruộng lúa" in str(err.value)

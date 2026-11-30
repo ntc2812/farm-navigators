@@ -24,6 +24,28 @@ class MissingData(RuntimeError):
     pass
 
 
+class SanityError(RuntimeError):
+    """Số liệu đủ nhưng vô lý (sai đơn vị, đọc nhầm pixel, chọn nhầm vị trí…)."""
+
+
+# Khoảng hợp lý cho từng biến tuần: (thấp nhất, cao nhất)
+RANGES = {"et0": (0.5, 12), "rain": (0, 400), "t2m": (5, 45), "rh": (10, 100), "lst": (-10, 70), "ndviObserved": (-0.2, 1.0)}
+# NDVI đỉnh vụ của ruộng lúa khoẻ thường > 0,6; dưới ngưỡng này nhiều khả năng toạ độ không trúng ruộng lúa
+MIN_PEAK_NDVI = 0.5
+
+
+def _sanity(weekly: dict[str, list[float | None]], potential: list[float | None]) -> list[str]:
+    problems = []
+    for key, (lo, hi) in RANGES.items():
+        bad = [(i + 1, round(v, 2)) for i, v in enumerate(weekly.get(key, [])) if v is not None and not lo <= v <= hi]
+        if bad:
+            problems.append(f"{key} ngoài khoảng [{lo}, {hi}] ở tuần {bad}")
+    peak = max((v for v in potential if v is not None), default=None)
+    if peak is not None and peak < MIN_PEAK_NDVI:
+        problems.append(f"NDVI đỉnh vụ chỉ {peak:.2f} (< {MIN_PEAK_NDVI}): toạ độ trang trại có thể không phải ruộng lúa")
+    return problems
+
+
 def _frame(sc: Scenario) -> pd.DataFrame:
     rows = store.find_observations(sc.id)
     if not rows:
@@ -139,6 +161,9 @@ def build(sc: Scenario, allow_missing: bool = False) -> dict[str, Any]:
     missing = {k: v for k, v in missing.items() if v}
     if missing and not allow_missing:
         raise MissingData(f"Thiếu dữ liệu theo tuần: {missing}. Chạy thêm các nguồn còn thiếu, hoặc dùng --allow-missing để xuất bản xem trước.")
+    problems = _sanity(weekly, potential_l)
+    if problems and not allow_missing:
+        raise SanityError("Số liệu không hợp lý, chưa xuất gói cho game:\n  - " + "\n  - ".join(problems))
 
     season = sc.season
     stages = _stage_list(sc)
@@ -195,7 +220,7 @@ def build(sc: Scenario, allow_missing: bool = False) -> dict[str, Any]:
         "ky": ag["ky"],
         "pastureNdvi": ag["pasture_ndvi"],
         "weeks": weeks,
-        "meta": _meta(sc, df, missing),
+        "meta": {**_meta(sc, df, missing), "problems": problems},
     }
     return pack
 
@@ -231,7 +256,7 @@ def _meta(sc: Scenario, df: pd.DataFrame, missing: dict[str, list[int]]) -> dict
 
 
 def export(sc: Scenario, pack: dict[str, Any], out: Path | None = None) -> Path:
-    store.save_pack(sc.game_id, pack, preview=bool(pack["meta"]["missing"]))
+    store.save_pack(sc.game_id, pack, preview=bool(pack["meta"]["missing"] or pack["meta"]["problems"]))
     path = out or PACKS_DIR / f"{sc.game_id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(pack, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

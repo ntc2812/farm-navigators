@@ -89,10 +89,10 @@ def cmd_auto(sc: config.Scenario, sources: list[str], interval_min: float, max_h
 def cmd_build(sc: config.Scenario, allow_missing: bool, out: Path | None) -> bool:
     try:
         pack = builder.build(sc, allow_missing=allow_missing)
-    except builder.MissingData as exc:
+    except (builder.MissingData, builder.SanityError) as exc:
         logging.error("%s", exc)
         return False
-    if allow_missing and pack["meta"]["missing"] and out is None:
+    if allow_missing and (pack["meta"]["missing"] or pack["meta"]["problems"]) and out is None:
         out = config.PIPELINE_DIR / "out" / f"{sc.game_id}.preview.json"
         logging.warning("Gói còn thiếu dữ liệu → chỉ ghi bản xem trước, không đưa vào game: %s", out)
     builder.export(sc, pack, out)

@@ -5,10 +5,13 @@ id: mekong_2020
 game_id: mekong            # khớp với id kịch bản trong src/data/scenarios.ts
 
 farm:
-  # Tâm trang trại. Vùng lúa chuyên canh Long Mỹ, Hậu Giang — bị mặn năm 2020.
-  # CẦN XÁC NHẬN trên Worldview/HLS rằng điểm này là ruộng lúa trước khi dùng thật.
-  lat: 9.6800
-  lon: 105.5700
+  # Tâm trang trại: ruộng lúa vùng Long Mỹ, Hậu Giang — bị mặn năm 2020.
+  # Chọn bằng NDVI MODIS 250 m (MOD13Q1) mùa 2019–2020: khối 3×3 pixel gần nhất có đường
+  # NDVI kiểu lúa Đông Xuân (0,19 đầu tháng 12 → 0,85 giữa tháng 1 → 0,65 đầu tháng 3).
+  # Điểm cũ (9.6800, 105.5700) có NDVI phẳng ~0,3 cả vụ → không phải ruộng lúa.
+  # Vẫn cùng ô IMERG 0,1° và ô SMAP 9 km với điểm cũ.
+  lat: 9.6469
+  lon: 105.5900
   cols: 6
   rows: 4
   plot_size_m: 30          # mỗi thửa ≈ 1 pixel HLS 30 m
