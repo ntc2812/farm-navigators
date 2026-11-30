@@ -1,6 +1,15 @@
 import type { ScenarioPack } from './types';
 import { MEKONG_2020 } from './mekong';
 
+/**
+ * Gói kịch bản thật do pipeline Python xuất ra (pipeline/ → src/data/packs/<id>.json).
+ * Chưa có file nào thì dùng số liệu minh hoạ trong mekong.ts.
+ */
+const PACKS = import.meta.glob<ScenarioPack>('./packs/*.json', { eager: true, import: 'default' });
+function packFor(id: string, fallback: ScenarioPack | null): ScenarioPack | null {
+  return PACKS[`./packs/${id}.json`] ?? fallback;
+}
+
 export type RoleId = 'small' | 'big';
 
 export interface Role {
@@ -73,7 +82,7 @@ export const SCENARIOS: ScenarioMeta[] = [
     data: ['SMAP', 'HLS', 'IMERG', 'POWER'],
     tip: 'Vệ tinh không đo được độ mặn. Bạn phải kết hợp số liệu trạm đo mặn với dữ liệu độ ẩm đất.',
     art: { sky: '#E0F2FE', hill: '#86EFAC', field: '#22C55E', row: '#15803D' },
-    pack: MEKONG_2020,
+    pack: packFor('mekong', MEKONG_2020),
   },
   {
     id: 'highland',
@@ -84,7 +93,7 @@ export const SCENARIOS: ScenarioMeta[] = [
     data: ['SMAP', 'MODIS', 'POWER'],
     tip: 'SMAP bắt đầu có dữ liệu từ 4/2015. Đầu mùa này bạn chỉ có nhiệt độ và lượng mưa.',
     art: { sky: '#FEF3C7', hill: '#A3A3A3', field: '#65A30D', row: '#3F6212' },
-    pack: null,
+    pack: packFor('highland', null),
   },
   {
     id: 'iowa',
@@ -95,7 +104,7 @@ export const SCENARIOS: ScenarioMeta[] = [
     data: ['MODIS', 'IMERG', 'POWER'],
     tip: 'Năm 2012 chưa có SMAP (phóng năm 2015). Bạn phải ước độ ẩm đất từ mưa và bốc thoát hơi.',
     art: { sky: '#FFEDD5', hill: '#FCD34D', field: '#CA8A04', row: '#854D0E' },
-    pack: null,
+    pack: packFor('iowa', null),
   },
   {
     id: 'kenya',
@@ -106,6 +115,6 @@ export const SCENARIOS: ScenarioMeta[] = [
     data: ['HLS', 'SMAP', 'IMERG'],
     tip: 'Ruộng 0,5 ha chỉ bằng chưa tới 1/10 pixel MODIS 250 m. Hãy so với HLS trước khi kết luận.',
     art: { sky: '#E0F2FE', hill: '#BEF264', field: '#84CC16', row: '#3F6212' },
-    pack: null,
+    pack: packFor('kenya', null),
   },
 ];

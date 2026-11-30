@@ -1,0 +1,15 @@
+# Python 3.12 (h5py và pyhdf chưa có bản dựng sẵn cho 3.15)
+earthaccess>=1.0
+h5py>=3.12
+h5netcdf>=1.4
+numpy>=2.0
+pandas>=2.2
+pyhdf>=0.11
+pymongo>=4.9
+pyyaml>=6.0
+rasterio>=1.4
+requests>=2.32
+xarray>=2024.10
+# chỉ để chạy thử / test không cần MongoDB thật
+mongomock>=4.3
+pytest>=8.0

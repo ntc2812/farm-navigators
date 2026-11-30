@@ -25,6 +25,24 @@ export interface WeekData {
   ndviObserved: number;
   /** Nhu cầu đạm của cây trong tuần (kg N/ha). */
   nDemand: number;
+  /** NDVI MODIS 250 m của pixel chứa trang trại (chỉ có trong gói từ pipeline). */
+  ndviModis?: number | null;
+  /** SMAP L4 độ ẩm vùng rễ / lớp mặt ở ô 9 km (m³/m³). */
+  smapRootZone?: number | null;
+  smapSurface?: number | null;
+  /** Cờ chất lượng của pipeline: nguồn mưa, tuần nào bị nội suy… */
+  flags?: Record<string, unknown>;
+}
+
+export interface PackMeta {
+  scenario: string;
+  location: { lat: number; lon: number };
+  season: { start: string; end: string };
+  generatedAt: string;
+  sources: { source: string; granules: number; first: string | null; last: string | null }[];
+  observations: number;
+  missing: Record<string, number[]>;
+  notes: string[];
 }
 
 export interface PlotSoil {
@@ -56,4 +74,6 @@ export interface ScenarioPack {
   /** NDVI của hai bãi chăn đầu vụ. */
   pastureNdvi: { A: number; B: number };
   weeks: WeekData[];
+  /** Nguồn gốc dữ liệu (chỉ có trong gói từ pipeline). */
+  meta?: PackMeta;
 }
