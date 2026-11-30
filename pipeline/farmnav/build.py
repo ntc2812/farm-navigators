@@ -231,7 +231,7 @@ def _meta(sc: Scenario, df: pd.DataFrame, missing: dict[str, list[int]]) -> dict
 
 
 def export(sc: Scenario, pack: dict[str, Any], out: Path | None = None) -> Path:
-    store.save_pack(sc.game_id, pack)
+    store.save_pack(sc.game_id, pack, preview=bool(pack["meta"]["missing"]))
     path = out or PACKS_DIR / f"{sc.game_id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(pack, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

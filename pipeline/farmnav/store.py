@@ -116,10 +116,13 @@ def list_granules(scenario: str) -> list[dict[str, Any]]:
     return list(get_db().granules.find({"scenario": scenario}, {"_id": 0}))
 
 
-def save_pack(game_id: str, pack: dict[str, Any]) -> None:
-    get_db().packs.update_one({"game_id": game_id}, {"$set": {"game_id": game_id, "pack": pack, "saved_at": datetime.now(timezone.utc)}}, upsert=True)
+def save_pack(game_id: str, pack: dict[str, Any], preview: bool = False) -> None:
+    """Gói hoàn chỉnh lưu ở game_id; bản xem trước (còn thiếu dữ liệu) lưu ở "<game_id>.preview"."""
+    key = f"{game_id}.preview" if preview else game_id
+    get_db().packs.update_one({"game_id": key}, {"$set": {"game_id": key, "preview": preview, "pack": pack, "saved_at": datetime.now(timezone.utc)}}, upsert=True)
 
 
 def load_pack(game_id: str) -> dict[str, Any] | None:
-    doc = get_db().packs.find_one({"game_id": game_id})
+    """Chỉ trả gói hoàn chỉnh, không bao giờ trả bản xem trước."""
+    doc = get_db().packs.find_one({"game_id": game_id, "preview": {"$ne": True}})
     return doc["pack"] if doc else None
