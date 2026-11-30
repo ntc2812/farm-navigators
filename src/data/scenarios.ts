@@ -19,8 +19,8 @@ export interface Role {
   desc: string;
   areaHa: number;
   startMoney: number;
-  /** Tổng quỹ nước cả vụ (m³). */
-  waterQuota: number;
+  /** Quỹ nước cả vụ = tỉ lệ này × tổng nhu cầu tưới của kịch bản (xem waterQuota()). */
+  waterShare: number;
   /** Số lượt được xem HLS 30 m; null = không giới hạn. */
   dataPoints: number | null;
   access: { title: string; note: string; swatch: string }[];
@@ -34,7 +34,7 @@ export const ROLES: Role[] = [
     desc: 'Ruộng nhỏ hơn một pixel MODIS. Muốn nhìn rõ từng thửa thì phải dùng điểm dữ liệu.',
     areaHa: 2,
     startMoney: 20_000_000,
-    waterQuota: 7_000,
+    waterShare: 0.8, // thiếu 20%: phải chọn tuần nào tưới đủ
     dataPoints: 6,
     access: [
       { title: 'MODIS 250 m', note: 'miễn phí, 16 ngày/lần', swatch: '#86EFAC' },
@@ -49,7 +49,7 @@ export const ROLES: Role[] = [
     desc: 'Có sẵn ảnh 30 m và máy móc, nhưng chi phí nước, phân và rủi ro môi trường cũng lớn hơn.',
     areaHa: 200,
     startMoney: 2_000_000_000,
-    waterQuota: 700_000,
+    waterShare: 0.9,
     dataPoints: null,
     access: [
       { title: 'HLS 30 m', note: 'có sẵn mỗi tuần', swatch: '#15803D' },
@@ -58,6 +58,16 @@ export const ROLES: Role[] = [
     ],
   },
 ];
+
+/** Tổng nhu cầu tưới cả vụ (mm) = Σ max(0, K_c·ET₀·7 − mưa) theo dữ liệu kịch bản. */
+export function seasonNeedMm(pack: ScenarioPack) {
+  return pack.weeks.reduce((a, w) => a + Math.max(0, w.kc * w.et0 * 7 - w.rain), 0);
+}
+
+/** Quỹ nước cả vụ (m³), làm tròn tới 100 m³. 1 mm trên 1 ha = 10 m³. */
+export function waterQuota(role: Role, pack: ScenarioPack) {
+  return Math.round((seasonNeedMm(pack) * 10 * role.areaHa * role.waterShare) / 100) * 100;
+}
 
 export interface ScenarioMeta {
   id: string;

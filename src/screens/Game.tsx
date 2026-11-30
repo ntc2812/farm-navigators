@@ -7,7 +7,7 @@ import { SlidingNumber } from '@animate-ui/react/primitives/texts/sliding-number
 import { useGame, packOf, roleOf, type GameState } from '@/game/store';
 import { COWS, rootZoneMoisture, thi, type HerdSpot } from '@/engine/simulate';
 import type { ScenarioPack } from '@/data/types';
-import { SCENARIOS } from '@/data/scenarios';
+import { SCENARIOS, waterQuota } from '@/data/scenarios';
 import { rampColor, rampCss, type LayerId } from '@/lib/ramps';
 import { cn, fmt, fmtInt } from '@/lib/utils';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -49,6 +49,18 @@ function plotValues(s: GameState, pack: ScenarioPack): number[] {
   }
 }
 
+/** So NDVI các thửa sát kênh với phần còn lại để gợi ý đúng với dữ liệu đang hiển thị. */
+function canalGapHint(s: GameState, pack: ScenarioPack) {
+  const plots = s.farm!.plots;
+  const canal = plots.filter((_, i) => pack.canalCols.includes(i % pack.cols));
+  const inner = plots.filter((_, i) => !pack.canalCols.includes(i % pack.cols));
+  const avg = (xs: typeof plots) => xs.reduce((a, p) => a + p.ndvi, 0) / xs.length;
+  const gap = avg(inner) - avg(canal);
+  if (gap > 0.03)
+    return `Các thửa cột 5–6, sát kênh, kém xanh hơn trong đồng khoảng ${fmt(gap)} NDVI. Có thể do nước mặn: xem cảnh báo của trạm đo mặn trước khi tưới.`;
+  return 'Ở 30 m, các thửa đang xanh đều nhau. Theo dõi các thửa cột 5–6 (sát kênh): chúng sẽ yếu đi đầu tiên nếu bị tưới nước mặn.';
+}
+
 function layerInfo(s: GameState, pack: ScenarioPack) {
   const obs = observedWeek(pack, s.farm!.week);
   switch (s.layer) {
@@ -59,7 +71,7 @@ function layerInfo(s: GameState, pack: ScenarioPack) {
           ? [['Nguồn', 'HLS (Landsat 8/9 + Sentinel-2)'], ['Độ phân giải', '30 m · thấy từng thửa'], ['Chu kỳ', '2–3 ngày, hay bị mây che'], ['Đo', 'Phản xạ đỏ và cận hồng ngoại']]
           : [['Nguồn', 'MODIS MOD13Q1 (Terra)'], ['Độ phân giải', '250 m · cả ruộng là 1 pixel'], ['Chu kỳ', 'Ảnh tổng hợp 16 ngày'], ['Đo', 'Phản xạ đỏ và cận hồng ngoại']],
         hint: s.res === '30'
-          ? 'Các thửa ở cột 5–6, sát kênh, thường xanh kém hơn. Có thể do nước mặn: xem cảnh báo của trạm đo mặn trước khi tưới.'
+          ? canalGapHint(s, pack)
           : 'Ở 250 m, cả trang trại nằm gọn trong 1 pixel. Bạn không biết thửa nào đang yếu.',
       };
     case 'sm':
@@ -99,7 +111,7 @@ function Header({ s, pack }: { s: GameState; pack: ScenarioPack }) {
   const role = roleOf(s);
   const meta = SCENARIOS.find((x) => x.id === s.scenarioId)!;
   const week = Math.min(farm.week, pack.weeks.length);
-  const waterLeft = role.waterQuota - farm.waterUsed;
+  const waterLeft = waterQuota(role, pack) - farm.waterUsed;
   return (
     <header className="order-1 z-10 m-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[20px] border-2 border-line-soft bg-white px-4 py-2.5 shadow-panel lg:absolute lg:inset-x-0 lg:top-0 lg:h-16 lg:flex-nowrap lg:py-0">
       <a href="#/home" aria-label="Về màn hình mở đầu" className="flex"><Logo size={36} /></a>
@@ -216,7 +228,7 @@ function DecisionPanel({ s, pack, onEnd }: { s: GameState; pack: ScenarioPack; o
   const need = Math.round(week.kc * obs.et0 * 7);
   const index = Math.round(thi(obs.t2m, obs.rh));
   const area = roleOf(s).areaHa;
-  const risk = d.nitrogen / 60 * 0.55 + d.irrigation / 60 * 0.45;
+  const risk = d.nitrogen / 60 * 0.55 + Math.min(1, Math.max(0, d.irrigation - need) / 30) * 0.45;
   const riskUi = risk < 0.35 ? ['thấp', 'bg-good-bg text-good-fg'] : risk < 0.65 ? ['vừa', 'bg-warn-bg text-warn-fg'] : ['cao', 'bg-bad-bg text-bad-fg'];
   const finished = farm.week > pack.weeks.length;
 
@@ -237,7 +249,7 @@ function DecisionPanel({ s, pack, onEnd }: { s: GameState; pack: ScenarioPack; o
           <span id="irr-l" className="text-base font-extrabold">Tưới nước</span>
           <span className="font-display text-[22px] font-extrabold text-water">{d.irrigation} mm</span>
         </div>
-        <Slider label="Lượng tưới tuần này (mm)" describedBy="irr-help" min={0} max={60} step={5} value={d.irrigation} onChange={(v) => dispatch({ type: 'decide', patch: { irrigation: v } })} />
+        <Slider label="Lượng tưới tuần này (mm)" describedBy="irr-help" min={0} max={80} step={5} value={d.irrigation} onChange={(v) => dispatch({ type: 'decide', patch: { irrigation: v } })} />
         <span id="irr-help" className="text-[14px] leading-snug text-ink-muted">
           ≈ {fmtInt(d.irrigation * 10 * area)} m³ cho {fmtInt(area)} ha. Ước tính nhu cầu ≈ {need} mm (ET₀ tuần qua từ NASA POWER × K<sub>c</sub> {fmt(week.kc)}).
         </span>

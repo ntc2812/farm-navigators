@@ -1,0 +1,625 @@
+{
+  "id": "mekong",
+  "sample": false,
+  "cols": 6,
+  "rows": 4,
+  "canalCols": [
+    4,
+    5
+  ],
+  "soil": [
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.38,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    },
+    {
+      "fc": 0.36,
+      "wp": 0.2,
+      "zr": 0.4
+    }
+  ],
+  "plotVigor": [
+    0.935,
+    0.938,
+    0.944,
+    0.95,
+    0.949,
+    0.961,
+    0.93,
+    0.958,
+    0.967,
+    0.979,
+    0.993,
+    1.0,
+    0.974,
+    0.982,
+    0.992,
+    0.99,
+    0.997,
+    1.0,
+    0.992,
+    0.99,
+    0.996,
+    0.998,
+    0.996,
+    1.0
+  ],
+  "smapInitial": 0.469,
+  "yieldMax": 7.0,
+  "ky": 1.05,
+  "pastureNdvi": {
+    "A": 0.58,
+    "B": 0.41
+  },
+  "weeks": [
+    {
+      "week": 1,
+      "stage": "Gieo sạ",
+      "kc": 1.05,
+      "et0": 3.86,
+      "rain": 11.7,
+      "t2m": 24.4,
+      "rh": 79.0,
+      "lst": 26.7,
+      "salinity": false,
+      "ndviPotential": 0.134,
+      "ndviObserved": 0.128,
+      "nDemand": 2,
+      "ndviModis": 0.188,
+      "smapRootZone": 0.469,
+      "smapSurface": 0.445,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 2,
+      "stage": "Gieo sạ",
+      "kc": 1.05,
+      "et0": 4.09,
+      "rain": 3.4,
+      "t2m": 25.2,
+      "rh": 82.0,
+      "lst": 27.2,
+      "salinity": false,
+      "ndviPotential": 0.25,
+      "ndviObserved": 0.228,
+      "nDemand": 3,
+      "ndviModis": 0.188,
+      "smapRootZone": 0.452,
+      "smapSurface": 0.431,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": true,
+        "hlsClearFraction": 0.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 3,
+      "stage": "Đẻ nhánh",
+      "kc": 1.1,
+      "et0": 4.48,
+      "rain": 5.9,
+      "t2m": 26.2,
+      "rh": 80.0,
+      "lst": 27.7,
+      "salinity": false,
+      "ndviPotential": 0.37,
+      "ndviObserved": 0.328,
+      "nDemand": 6,
+      "ndviModis": 0.298,
+      "smapRootZone": 0.431,
+      "smapSurface": 0.408,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 4,
+      "stage": "Đẻ nhánh",
+      "kc": 1.1,
+      "et0": 4.63,
+      "rain": 0.0,
+      "t2m": 26.2,
+      "rh": 78.0,
+      "lst": 29.0,
+      "salinity": false,
+      "ndviPotential": 0.496,
+      "ndviObserved": 0.463,
+      "nDemand": 7,
+      "ndviModis": 0.381,
+      "smapRootZone": 0.41,
+      "smapSurface": 0.377,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": true,
+        "hlsClearFraction": 0.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 5,
+      "stage": "Đẻ nhánh",
+      "kc": 1.1,
+      "et0": 5.23,
+      "rain": 0.9,
+      "t2m": 26.4,
+      "rh": 76.0,
+      "lst": 28.9,
+      "salinity": false,
+      "ndviPotential": 0.636,
+      "ndviObserved": 0.599,
+      "nDemand": 8,
+      "ndviModis": 0.562,
+      "smapRootZone": 0.394,
+      "smapSurface": 0.354,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 6,
+      "stage": "Đẻ nhánh",
+      "kc": 1.1,
+      "et0": 5.26,
+      "rain": 3.0,
+      "t2m": 27.3,
+      "rh": 74.0,
+      "lst": 27.1,
+      "salinity": false,
+      "ndviPotential": 0.736,
+      "ndviObserved": 0.694,
+      "nDemand": 8,
+      "ndviModis": 0.744,
+      "smapRootZone": 0.376,
+      "smapSurface": 0.326,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 7,
+      "stage": "Làm đòng",
+      "kc": 1.2,
+      "et0": 5.73,
+      "rain": 0.8,
+      "t2m": 26.9,
+      "rh": 72.0,
+      "lst": 26.3,
+      "salinity": false,
+      "ndviPotential": 0.753,
+      "ndviObserved": 0.723,
+      "nDemand": 9,
+      "ndviModis": 0.791,
+      "smapRootZone": 0.363,
+      "smapSurface": 0.306,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": true,
+        "hlsClearFraction": 0.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 8,
+      "stage": "Làm đòng",
+      "kc": 1.2,
+      "et0": 6.27,
+      "rain": 0.0,
+      "t2m": 27.4,
+      "rh": 70.0,
+      "lst": 26.1,
+      "salinity": false,
+      "ndviPotential": 0.77,
+      "ndviObserved": 0.752,
+      "nDemand": 9,
+      "ndviModis": 0.853,
+      "smapRootZone": 0.348,
+      "smapSurface": 0.282,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": true,
+        "hlsClearFraction": 0.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 9,
+      "stage": "Làm đòng",
+      "kc": 1.2,
+      "et0": 6.24,
+      "rain": 0.0,
+      "t2m": 26.9,
+      "rh": 68.0,
+      "lst": 26.4,
+      "salinity": false,
+      "ndviPotential": 0.792,
+      "ndviObserved": 0.781,
+      "nDemand": 8,
+      "ndviModis": 0.848,
+      "smapRootZone": 0.334,
+      "smapSurface": 0.265,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 10,
+      "stage": "Trổ bông",
+      "kc": 1.2,
+      "et0": 6.41,
+      "rain": 2.3,
+      "t2m": 27.1,
+      "rh": 67.0,
+      "lst": 24.0,
+      "salinity": true,
+      "ndviPotential": 0.802,
+      "ndviObserved": 0.78,
+      "nDemand": 6,
+      "ndviModis": 0.816,
+      "smapRootZone": 0.325,
+      "smapSurface": 0.261,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 11,
+      "stage": "Trổ bông",
+      "kc": 1.2,
+      "et0": 6.25,
+      "rain": 0.0,
+      "t2m": 28.1,
+      "rh": 69.0,
+      "lst": 29.7,
+      "salinity": true,
+      "ndviPotential": 0.837,
+      "ndviObserved": 0.818,
+      "nDemand": 4,
+      "ndviModis": 0.816,
+      "smapRootZone": 0.318,
+      "smapSurface": 0.256,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": true,
+        "hlsClearFraction": 0.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 12,
+      "stage": "Trổ bông",
+      "kc": 1.2,
+      "et0": 8.22,
+      "rain": 0.4,
+      "t2m": 28.1,
+      "rh": 62.0,
+      "lst": 28.9,
+      "salinity": true,
+      "ndviPotential": 0.874,
+      "ndviObserved": 0.855,
+      "nDemand": 3,
+      "ndviModis": 0.831,
+      "smapRootZone": 0.308,
+      "smapSurface": 0.236,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 13,
+      "stage": "Chín",
+      "kc": 1.0,
+      "et0": 7.5,
+      "rain": 0.0,
+      "t2m": 28.3,
+      "rh": 66.0,
+      "lst": 29.2,
+      "salinity": true,
+      "ndviPotential": 0.859,
+      "ndviObserved": 0.838,
+      "nDemand": 2,
+      "ndviModis": 0.834,
+      "smapRootZone": 0.299,
+      "smapSurface": 0.227,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 14,
+      "stage": "Chín",
+      "kc": 1.0,
+      "et0": 6.47,
+      "rain": 2.0,
+      "t2m": 28.9,
+      "rh": 68.0,
+      "lst": 31.4,
+      "salinity": false,
+      "ndviPotential": 0.814,
+      "ndviObserved": 0.781,
+      "nDemand": 1,
+      "ndviModis": 0.731,
+      "smapRootZone": 0.289,
+      "smapSurface": 0.211,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": true,
+        "hlsClearFraction": 0.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 15,
+      "stage": "Chín",
+      "kc": 0.9,
+      "et0": 6.39,
+      "rain": 3.7,
+      "t2m": 29.0,
+      "rh": 70.0,
+      "lst": 33.2,
+      "salinity": false,
+      "ndviPotential": 0.768,
+      "ndviObserved": 0.724,
+      "nDemand": 0,
+      "ndviModis": 0.653,
+      "smapRootZone": 0.284,
+      "smapSurface": 0.226,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": false,
+        "hlsClearFraction": 1.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    },
+    {
+      "week": 16,
+      "stage": "Chín",
+      "kc": 0.9,
+      "et0": 6.91,
+      "rain": 0.0,
+      "t2m": 28.6,
+      "rh": 68.0,
+      "lst": 33.4,
+      "salinity": false,
+      "ndviPotential": 0.768,
+      "ndviObserved": 0.724,
+      "nDemand": 0,
+      "ndviModis": 0.653,
+      "smapRootZone": 0.278,
+      "smapSurface": 0.221,
+      "flags": {
+        "rainSource": "IMERG",
+        "lstInterpolated": false,
+        "ndviInterpolated": true,
+        "hlsClearFraction": 0.0,
+        "powerDays": 7,
+        "imergDays": 7
+      }
+    }
+  ],
+  "meta": {
+    "scenario": "mekong_2020",
+    "location": {
+      "lat": 9.6469,
+      "lon": 105.59
+    },
+    "season": {
+      "start": "2019-12-02",
+      "end": "2020-03-22"
+    },
+    "generatedAt": "2026-11-30T13:28:46+00:00",
+    "sources": [
+      {
+        "source": "HLS",
+        "granules": 21,
+        "first": "2019-12-02",
+        "last": "2020-03-21"
+      },
+      {
+        "source": "IMERG",
+        "granules": 112,
+        "first": "2019-12-02",
+        "last": "2020-03-22"
+      },
+      {
+        "source": "MOD11A2",
+        "granules": 18,
+        "first": "2019-11-09",
+        "last": "2020-03-21"
+      },
+      {
+        "source": "MOD13Q1",
+        "granules": 10,
+        "first": "2019-11-01",
+        "last": "2020-03-21"
+      },
+      {
+        "source": "POWER",
+        "granules": 1,
+        "first": null,
+        "last": null
+      },
+      {
+        "source": "SMAP",
+        "granules": 112,
+        "first": "2019-12-02",
+        "last": "2020-03-22"
+      }
+    ],
+    "observations": 1876,
+    "missing": {},
+    "notes": [
+      "Độ mặn kênh (salinity) nhập tay từ bản tin mặn, không lấy từ vệ tinh.",
+      "Kc theo FAO-56; nhu cầu đạm theo tuần là giả định nông học.",
+      "smapRootZone/smapSurface là sản phẩm đồng hoá mô hình SMAP L4 ở ô 9 km."
+    ],
+    "problems": []
+  }
+}

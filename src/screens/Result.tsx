@@ -4,7 +4,7 @@ import { ChevronLeft, Share2 } from 'lucide-react';
 import { CountingNumber } from '@animate-ui/react/primitives/texts/counting-number';
 import { useGame, packOf, roleOf } from '@/game/store';
 import { summarize } from '@/engine/simulate';
-import { SCENARIOS } from '@/data/scenarios';
+import { SCENARIOS, waterQuota } from '@/data/scenarios';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Panel, Pill, useReducedMotion } from '@/components/ui/misc';
 import { fmt, fmtInt } from '@/lib/utils';
@@ -102,7 +102,7 @@ export default function Result() {
   ];
   const metrics = [
     { k: 'Năng suất', v: `${fmt(sum.yieldTPerHa, 1)} t/ha`, note: `Vụ thật của vùng ≈ ${fmt(realYield, 1)} t/ha`, c: 'text-primary' },
-    { k: 'Nước tưới', v: `${fmtInt(s.farm.waterUsed)} m³`, note: `Còn ${fmtInt(Math.max(0, role.waterQuota - s.farm.waterUsed))} m³ quỹ nước`, c: 'text-water' },
+    { k: 'Nước tưới', v: `${fmtInt(s.farm.waterUsed)} m³`, note: `Còn ${fmtInt(Math.max(0, waterQuota(role, pack) - s.farm.waterUsed))} m³ quỹ nước`, c: 'text-water' },
     { k: 'Đạm rửa trôi', v: `${fmt(s.farm.leachedTotal, 0)} kg N/ha`, note: `${overWeeks} tuần tưới dư`, c: 'text-harvest' },
     { k: 'Lợi nhuận', v: `${fmt(sum.profit / 1e6, 1)} tr đ`, note: 'Giá lúa 6 tr đ/tấn (giả định)', c: 'text-ink-muted' },
   ];

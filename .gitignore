@@ -6,3 +6,4 @@ pipeline/cache
 pipeline/out
 __pycache__
 .pytest_cache
+.claude/
