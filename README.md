@@ -6,7 +6,7 @@ Game giáo dục cho thử thách NASA Space Apps 2025 "NASA Farm Navigators". N
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000
 ```
 
 Build bản tĩnh: `npm run build` (kết quả ở `dist/`, deploy được lên Vercel/Netlify, không cần backend).

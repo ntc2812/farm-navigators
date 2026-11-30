@@ -53,6 +53,20 @@
 /* animate-ui đọc style của item đang chọn để vẽ lớp highlight trượt. */
 [data-animate-ui-tab] { --animate-ui-tab-color-duration: 180ms; }
 
+/*
+ * Laptop màn thấp (MacBook 13", cửa sổ trình duyệt ~720–850 px cao): thu nhỏ cả giao diện
+ * để mỗi màn vừa một khung hình, không phải cuộn. Điện thoại, máy tính bảng và màn lớn giữ 100%.
+ */
+@media (min-width: 64rem) and (max-height: 900px) {
+  html { zoom: 0.9; }
+}
+@media (min-width: 64rem) and (max-height: 780px) {
+  html { zoom: 0.8; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Laptop màn thấp (≥1024 px rộng nhưng ≤ 820 px cao): thu dòng thời gian để panel còn chỗ */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 820px));

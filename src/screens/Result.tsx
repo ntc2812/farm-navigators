@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, Share2 } from 'lucide-react';
 import { CountingNumber } from '@animate-ui/react/primitives/texts/counting-number';
@@ -7,6 +6,7 @@ import { summarize } from '@/engine/simulate';
 import { SCENARIOS, waterQuota } from '@/data/scenarios';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Panel, Pill, useReducedMotion } from '@/components/ui/misc';
+import { useToast } from '@/components/ui/toast';
 import { fmt, fmtInt } from '@/lib/utils';
 
 function title(score: number) {
@@ -73,7 +73,7 @@ function NdviChart({ sim, obs, salinity }: { sim: number[]; obs: number[]; salin
 
 export default function Result() {
   const { state: s, dispatch } = useGame();
-  const [copied, setCopied] = React.useState(false);
+  const notify = useToast();
   if (!s.farm) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8 text-center">
@@ -111,9 +111,9 @@ export default function Result() {
     const text = `Farm Navigators · ${meta.name}: điểm bền vững ${s.farm!.score}/100, năng suất ${fmt(sum.yieldTPerHa, 1)} t/ha.`;
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
+      notify({ tone: 'good', title: 'Đã chép kết quả', detail: 'Dán vào tin nhắn hoặc mạng xã hội để chia sẻ.' });
     } catch {
-      setCopied(false);
+      notify({ tone: 'bad', title: 'Không chép được', detail: 'Trình duyệt chặn quyền ghi vào bộ nhớ tạm. Hãy chụp màn hình để chia sẻ.' });
     }
   };
 
@@ -127,11 +127,11 @@ export default function Result() {
             {meta.name} · {meta.season} · {role.name}{pack.sample ? ' · dữ liệu kịch bản đang là số liệu minh hoạ' : ''}
           </span>
         </div>
-        <div className="ml-auto flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={share} aria-live="polite">
-            <Share2 aria-hidden className="size-5" /> {copied ? 'Đã chép kết quả' : 'Chia sẻ kết quả'}
+        <div className="flex w-full flex-wrap gap-3 sm:ml-auto sm:w-auto">
+          <Button variant="secondary" onClick={share} className="flex-1 sm:flex-none">
+            <Share2 aria-hidden className="size-5" /> Chia sẻ kết quả
           </Button>
-          <ButtonLink href="#/scenario" onClick={() => dispatch({ type: 'closeOutcome' })}>Mùa vụ tiếp theo</ButtonLink>
+          <ButtonLink href="#/scenario" onClick={() => dispatch({ type: 'closeOutcome' })} className="flex-1 sm:flex-none">Mùa vụ tiếp theo</ButtonLink>
         </div>
       </header>
 

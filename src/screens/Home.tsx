@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { ArrowRight, ChartLine, Droplet, Eye, Satellite } from 'lucide-react';
 import { Fades } from '@animate-ui/react/primitives/effects/fade';
-import { ButtonLink } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
+import { HowToPlayDialog } from '@/components/HowToPlay';
 import { Logo, useReducedMotion } from '@/components/ui/misc';
 import { Segmented } from '@/components/ui/segmented';
 
@@ -16,13 +17,14 @@ const STEPS = [
 export default function Home() {
   const reduced = useReducedMotion();
   const [lang, setLang] = React.useState<'vi' | 'en'>('vi');
+  const [howOpen, setHowOpen] = React.useState(false);
   return (
     <div className="relative min-h-full overflow-hidden bg-ground">
       <React.Suspense fallback={null}>
         <GlobeScene reducedMotion={reduced} />
       </React.Suspense>
 
-      <header className="relative z-10 flex h-22 items-center justify-between px-6 md:px-16">
+      <header className="relative z-10 flex h-22 items-center justify-between px-6 md:px-16 short:h-16">
         <div className="flex items-center gap-3">
           <Logo />
           <span className="font-display text-2xl font-extrabold tracking-tight">Farm Navigators</span>
@@ -39,7 +41,7 @@ export default function Home() {
         </nav>
       </header>
 
-      <main className="relative z-10 mx-6 mt-[38vh] flex max-w-[600px] flex-col gap-7 pb-16 md:mx-16 lg:mt-20">
+      <main className="relative z-10 mx-6 mt-[38vh] flex max-w-[600px] flex-col gap-7 pb-16 md:mx-16 lg:mt-20 short:mt-6 short:gap-5 short:pb-8">
         <Fades holdDelay={70} transition={{ type: 'spring', stiffness: 160, damping: 22 }}>
           <div className="flex items-center gap-2 self-start rounded-full border-2 border-line bg-white px-4 py-2 text-[15px] font-bold text-primary">
             <Satellite aria-hidden className="size-4.5" />
@@ -56,11 +58,11 @@ export default function Home() {
             <ButtonLink href="#/scenario" size="lg">
               Bắt đầu mùa vụ <ArrowRight aria-hidden className="size-5.5" strokeWidth={2.4} />
             </ButtonLink>
-            <ButtonLink href="#how" variant="secondary" size="lg">
+            <Button variant="secondary" size="lg" onClick={() => setHowOpen(true)} aria-haspopup="dialog">
               Cách chơi
-            </ButtonLink>
+            </Button>
           </div>
-          <ul id="how" className="m-0 mt-6 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3">
+          <ul className="m-0 mt-6 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3">
             {STEPS.map(({ icon: Icon, tint, title, text }) => (
               <li key={title} className="flex flex-col gap-2 rounded-[20px] border-2 border-line-soft bg-white p-4.5">
                 <span className={`flex size-10 items-center justify-center rounded-xl ${tint}`}>
@@ -73,6 +75,7 @@ export default function Home() {
           </ul>
         </Fades>
       </main>
+      <HowToPlayDialog open={howOpen} onOpenChange={setHowOpen} context="home" />
     </div>
   );
 }

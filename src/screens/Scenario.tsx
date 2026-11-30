@@ -66,14 +66,14 @@ export default function Scenario({ onStart }: { onStart: () => void }) {
               aria-labelledby="role-h"
               value={state.roleId}
               onValueChange={(v) => dispatch({ type: 'role', id: v as RoleId })}
-              className="grid grid-cols-1 gap-4 md:grid-cols-2"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
             >
               {ROLES.map((r) => (
                 <RadioGroupItem key={r.id} value={r.id} className={cn(card, 'items-start')}>
                   <span className={cn('flex size-14 flex-none items-center justify-center rounded-2xl', r.id === 'small' ? 'bg-primary-soft text-primary' : 'bg-warn-bg text-harvest')}>
                     {r.id === 'small' ? <Sprout aria-hidden className="size-7" /> : <Tractor aria-hidden className="size-7" />}
                   </span>
-                  <span className="flex flex-col gap-1 pr-8">
+                  <span className="flex min-w-0 flex-col gap-1 pr-8">
                     <span className="font-display text-[21px] font-bold">{r.name}</span>
                     <span className="text-[15px] font-bold text-primary">{r.size}</span>
                     <span className="text-[15px] leading-normal text-ink-muted">{r.desc}</span>
@@ -90,20 +90,20 @@ export default function Scenario({ onStart }: { onStart: () => void }) {
               aria-labelledby="sc-h"
               value={state.scenarioId}
               onValueChange={(v) => dispatch({ type: 'scenario', id: v })}
-              className="grid grid-cols-1 gap-4 md:grid-cols-2"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
             >
               {SCENARIOS.map((s) => (
                 <RadioGroupItem key={s.id} value={s.id} disabled={!s.pack} className={cn(card, 'items-center')}>
-                  <svg width="120" height="104" viewBox="0 0 120 104" aria-hidden className="flex-none rounded-[14px]">
+                  <svg viewBox="0 0 120 104" aria-hidden className="h-[70px] w-20 flex-none rounded-[14px] min-[400px]:h-[104px] min-[400px]:w-[120px] sm:max-md:h-[70px] sm:max-md:w-20">
                     <rect width="120" height="104" fill={s.art.sky} />
                     <circle cx="94" cy="24" r="11" fill="#FACC15" />
                     <path d="M0 60 Q30 40 60 56 T120 50 V104 H0Z" fill={s.art.hill} />
                     <path d="M0 76 Q40 64 120 72 V104 H0Z" fill={s.art.field} />
                     <path d="M10 104 L34 76 M30 104 L50 77 M50 104 L66 77 M70 104 L82 76 M90 104 L98 75" stroke={s.art.row} strokeWidth="2" strokeLinecap="round" />
                   </svg>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1.5 pr-6">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-display text-[19px] font-bold">{s.name}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5 pr-7">
+                    <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <span className="font-display text-[19px] leading-tight font-bold">{s.name}</span>
                       <Pill className={s.pack ? LEVEL[s.level] : 'bg-slate-100 text-slate-600'}>{s.pack ? s.level : 'Sắp có'}</Pill>
                     </span>
                     <span className="text-[14px] font-bold text-ink-muted">{s.season}</span>

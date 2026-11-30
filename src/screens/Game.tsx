@@ -14,6 +14,8 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { HintCard, Logo, Panel, Pill, toneClass, useReducedMotion } from '@/components/ui/misc';
 import { Segmented } from '@/components/ui/segmented';
 import { Slider } from '@/components/ui/slider';
+import { useToast } from '@/components/ui/toast';
+import { HowToPlayDialog } from '@/components/HowToPlay';
 
 const FarmScene = React.lazy(() => import('@/three/Farm'));
 const SPRING = { type: 'spring', stiffness: 380, damping: 30 } as const;
@@ -112,48 +114,55 @@ function Header({ s, pack }: { s: GameState; pack: ScenarioPack }) {
   const meta = SCENARIOS.find((x) => x.id === s.scenarioId)!;
   const week = Math.min(farm.week, pack.weeks.length);
   const waterLeft = waterQuota(role, pack) - farm.waterUsed;
+  const [howOpen, setHowOpen] = React.useState(false);
+  // Chữ mô tả ô tài nguyên ẩn trên điện thoại và laptop nhỏ (chỉ còn biểu tượng + số), vẫn đọc được bằng trình đọc màn hình.
+  const word = 'max-sm:sr-only lg:max-xl:sr-only';
+  const chip = 'flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-[14px] font-extrabold whitespace-nowrap xl:text-[15px]';
   return (
-    <header className="order-1 z-10 m-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[20px] border-2 border-line-soft bg-white px-4 py-2.5 shadow-panel lg:absolute lg:inset-x-0 lg:top-0 lg:h-16 lg:flex-nowrap lg:py-0">
-      <a href="#/home" aria-label="Về màn hình mở đầu" className="flex"><Logo size={36} /></a>
-      <div className="flex flex-col leading-tight">
-        <span className="font-display text-lg font-bold">{meta.name} {meta.season.replace('Mùa khô ', '')}</span>
-        <span className="text-[13px] font-bold text-ink-muted">{role.name} · {fmtInt(role.areaHa)} ha · 24 thửa</span>
+    <header className="order-1 z-10 m-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[20px] border-2 border-line-soft bg-white px-3 py-2 shadow-panel sm:m-4 lg:absolute lg:inset-x-0 lg:top-0 lg:h-16 lg:flex-nowrap lg:py-0">
+      <a href="#/home" aria-label="Về màn hình mở đầu" className="flex size-11 shrink-0 items-center justify-center rounded-xl"><Logo size={36} /></a>
+      <div className="flex min-w-0 flex-1 flex-col leading-tight lg:max-w-[230px] lg:flex-none xl:max-w-none">
+        <span className="font-display text-lg leading-tight font-bold lg:truncate" title={`${meta.name} ${meta.season}`}>{meta.name} {meta.season.replace('Mùa khô ', '')}</span>
+        <span className="text-[13px] font-bold text-ink-muted lg:truncate">{role.name} · {fmtInt(role.areaHa)} ha · 24 thửa</span>
       </div>
-      <div className="flex items-center gap-2.5">
-        <span className="text-[15px] font-extrabold">Tuần {week}/{pack.weeks.length}</span>
-        <Progress value={(week / pack.weeks.length) * 100} aria-label="Tiến độ mùa vụ" className="h-2.5 w-36 overflow-hidden rounded-full bg-primary-soft">
+      <Button variant="icon" size="icon" aria-label="Cách chơi" aria-haspopup="dialog" onClick={() => setHowOpen(true)} className="shrink-0 lg:order-last">
+        <CircleHelp aria-hidden className="size-5" />
+      </Button>
+      <div className="flex w-full shrink-0 items-center gap-2.5 lg:w-auto">
+        <span className="text-[15px] font-extrabold whitespace-nowrap">Tuần {week}/{pack.weeks.length}</span>
+        <Progress value={(week / pack.weeks.length) * 100} aria-label="Tiến độ mùa vụ" className="h-2.5 flex-1 overflow-hidden rounded-full bg-primary-soft lg:w-28 lg:flex-none xl:w-36">
           <ProgressIndicator transition={SPRING} className="h-full rounded-full bg-[#22C55E]" />
         </Progress>
       </div>
-      <ul aria-label="Tài nguyên" className="m-0 flex w-full list-none flex-wrap gap-2 p-0 lg:ml-auto lg:w-auto [&>li]:h-9 [&>li]:px-2.5 [&>li]:text-[13px] lg:[&>li]:h-10 lg:[&>li]:px-3.5 lg:[&>li]:text-[15px]">
-        <li className={cn('flex h-10 items-center gap-2 rounded-xl px-3.5 text-[15px] font-extrabold', farm.money < 0 ? 'bg-bad-bg text-bad-fg' : 'bg-warn-bg text-warn-fg')}>
-          <Coins aria-hidden className="size-4.5" /> Vốn {fmt(farm.money / 1e6, 1)} tr đ
+      <ul aria-label="Tài nguyên" className="m-0 grid w-full list-none grid-cols-2 gap-2 p-0 sm:flex sm:flex-wrap lg:ml-auto lg:w-auto lg:flex-nowrap">
+        <li title="Vốn" className={cn(chip, farm.money < 0 ? 'bg-bad-bg text-bad-fg' : 'bg-warn-bg text-warn-fg')}>
+          <Coins aria-hidden className="size-4.5 shrink-0" /><span className={word}>Vốn </span>{fmt(farm.money / 1e6, 1)} tr đ
         </li>
-        <li className={cn('flex h-10 items-center gap-2 rounded-xl px-3.5 text-[15px] font-extrabold', waterLeft < 0 ? 'bg-bad-bg text-bad-fg' : 'bg-water-soft text-water-ink')}>
-          <Droplet aria-hidden className="size-4.5" /> Quỹ nước {fmtInt(waterLeft)} m³
+        <li title="Quỹ nước còn lại" className={cn(chip, waterLeft < 0 ? 'bg-bad-bg text-bad-fg' : 'bg-water-soft text-water-ink')}>
+          <Droplet aria-hidden className="size-4.5 shrink-0" /><span className={word}>Quỹ nước </span>{fmtInt(waterLeft)} m³
         </li>
-        <li className="flex h-10 items-center gap-2 rounded-xl bg-slate-100 px-3.5 text-[15px] font-extrabold text-slate-700">
-          <Satellite aria-hidden className="size-4.5" /> {s.dataPoints === null ? 'HLS không giới hạn' : `${s.dataPoints} điểm dữ liệu`}
+        <li title="Điểm dữ liệu (xem ảnh HLS 30 m)" className={cn(chip, 'bg-slate-100 text-slate-700')}>
+          <Satellite aria-hidden className="size-4.5 shrink-0" />
+          {s.dataPoints === null ? <>HLS<span className={word}> không giới hạn</span></> : <>{s.dataPoints}<span className={word}> điểm dữ liệu</span><span aria-hidden className="sm:hidden lg:max-xl:inline xl:hidden"> điểm</span></>}
         </li>
-        <li className="flex h-10 items-center gap-2 rounded-xl bg-good-bg px-3.5 text-[15px] font-extrabold text-good-fg">
-          <Leaf aria-hidden className="size-4.5" /> Bền vững <SlidingNumber number={farm.score} />
+        <li title="Điểm bền vững" className={cn(chip, 'bg-good-bg text-good-fg')}>
+          <Leaf aria-hidden className="size-4.5 shrink-0" /><span className={word}>Bền vững </span><SlidingNumber number={farm.score} />
         </li>
       </ul>
-      <Button variant="icon" size="icon" aria-label="Hướng dẫn" onClick={() => window.alert('Mỗi lượt là 1 tuần. Xem dữ liệu bên trái, ra quyết định bên phải, rồi bấm Kết thúc tuần.')}>
-        <CircleHelp aria-hidden className="size-5" />
-      </Button>
+      <HowToPlayDialog open={howOpen} onOpenChange={setHowOpen} context="game" />
     </header>
   );
 }
 
 function DataPanel({ s, pack, values }: { s: GameState; pack: ScenarioPack; values: number[] }) {
   const { dispatch } = useGame();
+  const notify = useToast();
   const info = layerInfo(s, pack);
   const v = values[s.selectedPlot];
   const paid = s.dataPoints === null || s.hlsWeek === s.farm!.week;
   const hlsLabel = paid ? 'HLS 30 m' : s.dataPoints! > 0 ? 'HLS 30 m · 1 điểm' : 'HLS · hết điểm';
   return (
-    <Panel aria-labelledby="data-h" className="order-4 z-10 m-4 flex flex-col gap-3.5 p-5 lg:absolute lg:top-20 lg:bottom-34 lg:left-0 lg:w-[344px] lg:overflow-y-auto">
+    <Panel aria-labelledby="data-h" className="order-4 z-10 m-4 flex flex-col gap-3.5 p-5 lg:absolute lg:top-20 lg:bottom-34 lg:left-0 lg:w-[344px] lg:overflow-y-auto short:bottom-28">
       <div className="flex items-center gap-2.5">
         <Satellite aria-hidden className="size-5.5 text-primary" />
         <h2 id="data-h" className="m-0 text-[21px] font-bold">Dữ liệu vệ tinh</h2>
@@ -183,9 +192,18 @@ function DataPanel({ s, pack, values }: { s: GameState; pack: ScenarioPack; valu
         <Segmented
           label="Độ phân giải ảnh"
           value={s.res}
-          onChange={(r) => dispatch({ type: 'res', res: r })}
+          onChange={(r) => {
+            if (r === '30' && !paid) {
+              if (s.dataPoints === 0) {
+                notify({ tone: 'warn', title: 'Hết điểm dữ liệu', detail: 'Tuần này bạn chỉ xem được ảnh MODIS 250 m.' });
+                return;
+              }
+              notify({ tone: 'info', title: 'Đã dùng 1 điểm dữ liệu', detail: `Xem HLS 30 m cả tuần ${s.farm!.week}. Còn ${s.dataPoints! - 1} điểm.` });
+            }
+            dispatch({ type: 'res', res: r });
+          }}
           options={[
-            { value: '30', label: hlsLabel, disabled: !paid && s.dataPoints === 0 },
+            { value: '30', label: hlsLabel },
             { value: '250', label: 'MODIS 250 m' },
           ]}
         />
@@ -233,8 +251,8 @@ function DecisionPanel({ s, pack, onEnd }: { s: GameState; pack: ScenarioPack; o
   const finished = farm.week > pack.weeks.length;
 
   return (
-    <Panel aria-labelledby="dec-h" className="order-3 z-10 m-4 flex flex-col gap-3 p-5 lg:absolute lg:top-20 lg:right-0 lg:bottom-34 lg:w-[364px]">
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:-mr-2 lg:overflow-y-auto lg:pr-2">
+    <Panel aria-labelledby="dec-h" className="order-3 z-10 m-4 flex flex-col gap-3 p-5 lg:absolute lg:top-20 lg:right-0 lg:bottom-34 lg:w-[364px] short:bottom-28">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:-mr-2 lg:overflow-y-auto lg:pr-2 short:gap-2">
       <h2 id="dec-h" className="m-0 text-[21px] font-bold">{finished ? 'Mùa vụ đã kết thúc' : `Quyết định tuần ${farm.week}`}</h2>
 
       {week.salinity && !finished && (
@@ -244,7 +262,7 @@ function DecisionPanel({ s, pack, onEnd }: { s: GameState; pack: ScenarioPack; o
         </div>
       )}
 
-      <section className="flex flex-col gap-2 border-b-2 border-ground pb-3.5">
+      <section className="flex flex-col gap-2 border-b-2 border-ground pb-3.5 short:pb-2.5">
         <div className="flex items-baseline justify-between">
           <span id="irr-l" className="text-base font-extrabold">Tưới nước</span>
           <span className="font-display text-[22px] font-extrabold text-water">{d.irrigation} mm</span>
@@ -258,7 +276,7 @@ function DecisionPanel({ s, pack, onEnd }: { s: GameState; pack: ScenarioPack; o
         )}
       </section>
 
-      <section className="flex flex-col gap-2 border-b-2 border-ground pb-3.5">
+      <section className="flex flex-col gap-2 border-b-2 border-ground pb-3.5 short:pb-2.5">
         <div className="flex items-center justify-between">
           <span className="text-base font-extrabold">Bón đạm (kg N/ha)</span>
           <Pill className={riskUi[1]}>Rửa trôi: {riskUi[0]}</Pill>
@@ -285,7 +303,7 @@ function DecisionPanel({ s, pack, onEnd }: { s: GameState; pack: ScenarioPack; o
                 role="radio"
                 aria-checked={on}
                 onClick={() => dispatch({ type: 'decide', patch: { herd: h.id } })}
-                className={cn('flex min-h-12.5 cursor-pointer items-center gap-3 rounded-[14px] border-2 px-3 py-1.5 text-left transition-colors active:scale-[.98]', on ? 'border-[#22C55E] bg-ground' : 'border-slate-200 bg-white')}
+                className={cn('flex min-h-12.5 cursor-pointer items-center gap-3 rounded-[14px] border-2 px-3 py-1.5 short:min-h-11 short:py-1 text-left transition-colors active:scale-[.98]', on ? 'border-[#22C55E] bg-ground' : 'border-slate-200 bg-white')}
               >
                 <span aria-hidden className={cn('size-4.5 flex-none rounded-full', on ? 'border-[6px] border-primary' : 'border-2 border-slate-400')} />
                 <span className="flex flex-col leading-tight">
@@ -321,21 +339,21 @@ function Timeline({ s, pack }: { s: GameState; pack: ScenarioPack }) {
   });
   const curStage = pack.weeks[Math.min(current, pack.weeks.length) - 1].stage;
   return (
-    <Panel aria-label="Dòng thời gian mùa vụ" className="order-5 z-10 m-4 flex gap-6 px-5 py-3.5 lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-30">
-      <div className="hidden w-50 flex-none flex-col justify-center gap-0.5 md:flex">
+    <Panel aria-label="Dòng thời gian mùa vụ" className="order-5 z-10 m-3 flex gap-6 overflow-x-auto px-4 py-3 sm:m-4 sm:px-5 sm:py-3.5 lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-30 lg:overflow-visible short:h-24 short:py-2">
+      <div className="hidden w-50 flex-none flex-col justify-center gap-0.5 md:flex short:w-40">
         <span className="text-[13px] font-extrabold text-ink-muted">GIAI ĐOẠN HIỆN TẠI</span>
         <span className="font-display text-2xl font-extrabold">{curStage}</span>
         <span className="text-[13px] font-bold text-ink-muted">Cột: NDVI trung bình từng tuần</span>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <ol className="m-0 grid flex-1 list-none grid-cols-16 items-end gap-1.5 p-0">
+      <div className="flex min-w-[600px] flex-1 flex-col gap-1.5 lg:min-w-0">
+        <ol className="m-0 grid min-h-16 flex-1 list-none grid-cols-16 lg:min-h-0 items-end gap-1.5 p-0">
           {pack.weeks.map((w, i) => {
             const past = s.history[i];
             const isCur = w.week === current;
             return (
               <li key={w.week} className="flex h-full flex-col items-center justify-end gap-0.5" aria-label={`Tuần ${w.week}${past ? `, NDVI ${fmt(past.ndviAvg)}` : ''}`}>
                 <span
-                  className={cn('block w-full rounded-md transition-[height] duration-500', past ? 'bg-[#86EFAC]' : isCur ? 'bg-[#22C55E] shadow-[0_0_0_2px_#fff,0_0_0_4px_#CA8A04]' : 'border-2 border-dashed border-slate-300')}
+                  className={cn('block w-full rounded-md transition-[height] duration-500 short:max-h-7', past ? 'bg-[#86EFAC]' : isCur ? 'bg-[#22C55E] shadow-[0_0_0_2px_#fff,0_0_0_4px_#CA8A04]' : 'border-2 border-dashed border-slate-300')}
                   style={{ height: past ? Math.max(6, Math.round(past.ndviAvg * 56)) : isCur ? 20 : 44 }}
                 />
                 <span className={cn('text-[12px] font-extrabold', isCur ? 'text-harvest' : past ? 'text-ink' : 'text-slate-500')}>{w.week}</span>
@@ -365,7 +383,8 @@ function OutcomeDialog({ s, onClose }: { s: GameState; onClose: () => void }) {
         <DialogOverlay className="fixed inset-0 z-40 bg-[rgb(20_83_45/0.35)]" />
         <DialogContent
           from="bottom"
-          className="fixed top-1/2 left-1/2 z-50 flex w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-[28px] border-[3px] border-line-soft bg-white p-7 shadow-[0_24px_64px_rgb(20_83_45/0.25)]"
+          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[min(560px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-[28px] border-[3px] border-line-soft bg-white p-5 shadow-[0_24px_64px_rgb(20_83_45/0.25)] sm:p-7"
         >
           {o && (
             <>
@@ -416,7 +435,7 @@ export default function Game({ onFinish }: { onFinish: () => void }) {
   };
 
   return (
-    <div className="relative flex min-h-full flex-col bg-[#DFF3E4] lg:block lg:h-full lg:min-h-[760px] lg:overflow-hidden">
+    <div className="relative flex min-h-full flex-col bg-[#DFF3E4] lg:block lg:h-full lg:overflow-hidden">
       <div className="relative order-2 h-[52vh] flex-none lg:absolute lg:inset-0 lg:h-auto" aria-label="Bản đồ 3D nông trại: 24 thửa lúa tô màu theo lớp dữ liệu đang chọn. Kéo để xoay, bấm để chọn thửa." role="img">
         <React.Suspense fallback={<div className="flex h-full items-center justify-center font-bold text-ink-muted">Đang dựng nông trại 3D…</div>}>
           <FarmScene

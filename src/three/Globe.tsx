@@ -145,6 +145,7 @@ export default function GlobeScene({ reducedMotion }: { reducedMotion: boolean }
     <Canvas
       aria-hidden
       dpr={[1, 2]}
+      resize={{ offsetSize: true }}
       frameloop={reducedMotion ? 'demand' : 'always'}
       camera={{ position: [0, 0.5, 8.5], fov: 35, near: 0.1, far: 100 }}
       gl={{ antialias: true, alpha: true }}

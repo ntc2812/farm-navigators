@@ -1,4 +1,5 @@
 import { GameProvider, useGame, useScreen } from '@/game/store';
+import { ToastProvider } from '@/components/ui/toast';
 import Home from '@/screens/Home';
 import Scenario from '@/screens/Scenario';
 import Game from '@/screens/Game';
@@ -22,7 +23,9 @@ function Screens() {
 export default function App() {
   return (
     <GameProvider>
-      <Screens />
+      <ToastProvider>
+        <Screens />
+      </ToastProvider>
     </GameProvider>
   );
 }

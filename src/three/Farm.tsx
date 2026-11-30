@@ -48,6 +48,10 @@ function Plots({ colors, onSelect, snap }: { colors: string[]; onSelect: (i: num
       ref.current.setColorAt(i, cur[i]);
     });
     ref.current.instanceMatrix.needsUpdate = true;
+    // Vùng bao dùng để dò tia (bấm chọn thửa) phải tính lại sau khi đặt vị trí các thửa,
+    // nếu không nó vẫn là vùng nhỏ quanh gốc toạ độ và chỉ bấm gần tâm mới trúng.
+    ref.current.computeBoundingBox();
+    ref.current.computeBoundingSphere();
   }, [cur]);
 
   React.useEffect(() => {
@@ -233,6 +237,7 @@ export default function FarmScene(props: FarmSceneProps) {
     <Canvas
       shadows
       dpr={[1, 2]}
+      resize={{ offsetSize: true }}
       camera={{ position: [16, 23, 14.5], fov: 30, near: 0.1, far: 200 }}
       gl={{ antialias: true }}
       onCreated={({ gl, scene }) => {
