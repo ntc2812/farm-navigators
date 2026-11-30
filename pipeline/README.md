@@ -52,6 +52,10 @@ Từ thư mục `pipeline/`:
 .venv/bin/python -m farmnav run                           # fetch tất cả rồi build
 ```
 
+- **Tự động chạy tới khi đủ:** `.venv/bin/python -m farmnav auto` chạy mọi nguồn, nguồn nào lỗi
+  (chưa cấp quyền, mạng chập chờn…) thì cứ 15 phút thử lại, tối đa 12 giờ
+  (`--interval`, `--max-hours`). Gói cho game được ghi ngay khi đủ dữ liệu bắt buộc.
+  Lỗi 403 sẽ in ra đúng tên ứng dụng cần bật trong Earthdata (Applications → Authorized Apps).
 - Chạy lại thì bỏ qua granule đã xử lý (lưu trong collection `granules`).
 - `build` từ chối xuất nếu còn tuần thiếu dữ liệu bắt buộc. `--allow-missing` chỉ ghi bản
   xem trước vào `pipeline/out/`, không đưa vào game.
